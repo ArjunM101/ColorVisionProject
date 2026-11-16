@@ -16,6 +16,15 @@ categories that can be along the lines of easy, moderate, and difficult
 distinguishability. User feedback can then be provided by recommending
 increasing differences between values for better distinguishability
 
+Version 2.0 updates
+
+This update adds a feature than can check for confusions that red-green colorblind individuals may have with a simpler calculation. When the program deems that two colors may be difficult being distinguished, it will display warnings and recommend an alternative color combination that is found to be helpful; blue and orange. It additionally suggests the use of labels, symbols, patterns to improve accessibility.
+
+Equally importantly, the program has been expanded on in that it tracks the number of two-color comparisons that have been made during a session. Furthermore, it saves these results into text file for future referencing.
+
+On the backend, this program has been updated with its methodology of storing RGB values (arrays) and the tracking of the generated comparison score (vector) as well as checking value validity (functions) all with a file output (stream)
+
+This version has the goal to improve color accessibility by aiding in users identifying color combinations that may be tricky all the while providing alternatives when needed.
 
 ## Developer
 
