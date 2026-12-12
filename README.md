@@ -30,6 +30,10 @@ Version 3.0 updates
 
 This third iteration is massive for this color vision palette evaluating program. The program can now recommend alternative colors to users that will be more distinguishable directly based on the specific colors that the user inputs. This is Hughe because it essentially presents a precise solution to the users precise situation. Even more, the program is now HEX color recommendation ready and can recommend 5 separate specific HEX color alternatives allowing users to have an exact system to gauge exactly what the alternative color should be. All of this is done in accordance with the color confusion system and will only execute when it is deemed that users will have a hard time distinguishing with their current color selections. With all of this improvement to the recommendation system, naturally the program now has the ability to convert the user RGB input to a final HEX value recommendation once RGB comparisons are done.
 
+Class implementations were made to make a huge portion of this possible. Private variabes red, green, as well as blue store RGB values all the while a constructor creates color objects with these values in addition to the 5 RGB colors embedded into the program. A differenceFrom() is what is driving the determination of the appropriate alternative to recommend to the user.
+
+hexCode() is what is allowing for the final RGB color to end up being converted into a HEX code for the user to easily be able to interpret for their given alternative.
+
 Through a new menu option users can view old comparisons that are all saved.
 
 New input validation was added to the program rejecting things like letters, decimals, and invalid menu inputs.
