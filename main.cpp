@@ -1,8 +1,11 @@
-
 #include <iostream>
-#include <cstdlib>
 #include <vector>
 #include <fstream>
+#include <sstream>
+#include <string>
+
+#include "RGBColor.h"
+
 using namespace std;
 
 const int MIN_RGB = 0;
@@ -16,11 +19,17 @@ const int MODERATE_DIFFERENCE = 150;
 const int RED_GREEN_WARNING = 150;
 const int COMPARE_COLORS = 1;
 const int ACCESSIBILITY_INFO = 2;
-const int EXIT_PROGRAM = 3;
+const int VIEW_COMPARISONS = 3;
+const int EXIT_PROGRAM = 4;
+const int ALTERNATIVE_COUNT = 5;
+const string HISTORY_FILE = "color_comparisons.txt";
 
 bool validRgbValue(int value);
+bool readInteger(const string& prompt, int& value);
+void suggestAlternative(const RGBColor& firstColor);
 void saveComparison(vector<int>& scoreHistory, int difference,
                     bool possibleConfusion);
+void viewSavedComparisons();
 
 int main() {
   int choice;
@@ -31,9 +40,16 @@ int main() {
     cout << "\nColor Vision Palette Evaluator\n";
     cout << "1. Compare two colors\n";
     cout << "2. Color accessibility information\n";
-    cout << "3. Exit\n";
-    cout << "Enter your choice: ";
-    cin >> choice;
+    cout << "3. View saved comparisons\n";
+    cout << "4. Exit\n";
+
+    if (!readInteger("Enter your choice: ", choice)) {
+      if (cin.eof()) {
+        break;
+      }
+      cout << "Invalid menu choice. Enter a whole number.\n";
+      continue;
+    }
 
     switch (choice) {
 
@@ -45,25 +61,16 @@ int main() {
 
         cout << "\nEnter RGB values from 0 to 255.\n";
 
-        cout << "Color 1 red: ";
-        cin >> firstColor[RED];
+        if (!readInteger("Color 1 red: ", firstColor[RED]) ||
+            !readInteger("Color 1 green: ", firstColor[GREEN]) ||
+            !readInteger("Color 1 blue: ", firstColor[BLUE]) ||
+            !readInteger("Color 2 red: ", secondColor[RED]) ||
+            !readInteger("Color 2 green: ", secondColor[GREEN]) ||
+            !readInteger("Color 2 blue: ", secondColor[BLUE])) {
+          cout << "Invalid RGB input. Enter whole numbers from 0 to 255.\n";
+          break;
+        }
 
-        cout << "Color 1 green: ";
-        cin >> firstColor[GREEN];
-
-        cout << "Color 1 blue: ";
-        cin >> firstColor[BLUE];
-
-        cout << "Color 2 red: ";
-        cin >> secondColor[RED];
-
-        cout << "Color 2 green: ";
-        cin >> secondColor[GREEN];
-
-        cout << "Color 2 blue: ";
-        cin >> secondColor[BLUE];
-
-        // Check if all RGB values are valid
         for (int index = 0; index < RGB_CHANNELS; index++) {
           if (!validRgbValue(firstColor[index]) ||
               !validRgbValue(secondColor[index])) {
@@ -75,14 +82,14 @@ int main() {
           cout << "Invalid RGB value. Values must be 0-255.\n";
         }
         else {
+          RGBColor colorOne(firstColor[RED], firstColor[GREEN],
+                            firstColor[BLUE]);
+          RGBColor colorTwo(secondColor[RED], secondColor[GREEN],
+                            secondColor[BLUE]);
           int redGreenDifference;
           bool possibleConfusion;
 
-          // Calculate simple RGB difference
-          difference =
-              abs(firstColor[RED] - secondColor[RED]) +
-              abs(firstColor[GREEN] - secondColor[GREEN]) +
-              abs(firstColor[BLUE] - secondColor[BLUE]);
+          difference = colorOne.differenceFrom(colorTwo);
 
           cout << "\nColor difference score: "
                << difference << "\n";
@@ -97,12 +104,7 @@ int main() {
             cout << "Rating: Difficult to distinguish\n";
           }
 
-          // Approximate red-green confusion by blending red and green
-          redGreenDifference =
-              abs((firstColor[RED] + firstColor[GREEN]) -
-                  (secondColor[RED] + secondColor[GREEN])) +
-              abs(firstColor[BLUE] - secondColor[BLUE]);
-
+          redGreenDifference = colorOne.redGreenScore(colorTwo);
           possibleConfusion = redGreenDifference < RED_GREEN_WARNING;
 
           if (possibleConfusion) {
@@ -110,8 +112,7 @@ int main() {
                  << "to distinguish for some users.\n";
             cout << "Consider using labels, symbols, or "
                  << "patterns in addition to color.\n";
-            cout << "Try blue (#0072B2) and orange (#E69F00) "
-                 << "as an alternative.\n";
+            suggestAlternative(colorOne);
           }
 
           saveComparison(scoreHistory, difference, possibleConfusion);
@@ -129,8 +130,12 @@ int main() {
              << "common type.\n";
         cout << "Important information should not rely only "
              << "on color.\n";
-        cout << "Blue and orange are an example to test, but "
-             << "no pair is safe in every situation.\n";
+        cout << "Suggested colors are examples to test, not a "
+             << "guarantee of accessibility.\n";
+        break;
+
+      case VIEW_COMPARISONS:
+        viewSavedComparisons();
         break;
 
       case EXIT_PROGRAM:
@@ -150,9 +155,55 @@ bool validRgbValue(int value) {
   return value >= MIN_RGB && value <= MAX_RGB;
 }
 
+bool readInteger(const string& prompt, int& value) {
+  string input;
+  istringstream inputStream;
+  char extraCharacter;
+
+  cout << prompt;
+  if (!getline(cin, input)) {
+    return false;
+  }
+
+  inputStream.str(input);
+  if (!(inputStream >> value) || (inputStream >> extraCharacter)) {
+    return false;
+  }
+
+  return true;
+}
+
+void suggestAlternative(const RGBColor& firstColor) {
+  RGBColor alternatives[ALTERNATIVE_COUNT] = {
+      RGBColor(0, 114, 178),
+      RGBColor(230, 159, 0),
+      RGBColor(0, 158, 115),
+      RGBColor(204, 121, 167),
+      RGBColor(240, 228, 66)
+  };
+  string alternativeNames[ALTERNATIVE_COUNT] = {
+      "blue", "orange", "greenish blue", "purple", "yellow"
+  };
+  int bestIndex = 0;
+  int bestScore = alternatives[0].redGreenScore(firstColor);
+
+  for (int index = 1; index < ALTERNATIVE_COUNT; index++) {
+    int candidateScore = alternatives[index].redGreenScore(firstColor);
+
+    if (candidateScore > bestScore) {
+      bestScore = candidateScore;
+      bestIndex = index;
+    }
+  }
+
+  cout << "Try replacing color 2 with " << alternativeNames[bestIndex]
+       << " (" << alternatives[bestIndex].hexCode() << ").\n";
+  cout << "This is a candidate to test, not a guaranteed safe pair.\n";
+}
+
 void saveComparison(vector<int>& scoreHistory, int difference,
                     bool possibleConfusion) {
-  fstream outputFile("color_comparisons.txt", ios::out | ios::app);
+  fstream outputFile(HISTORY_FILE, ios::out | ios::app);
 
   scoreHistory.push_back(difference);
 
@@ -165,4 +216,26 @@ void saveComparison(vector<int>& scoreHistory, int difference,
   else {
     cout << "Warning: Could not save comparison to file.\n";
   }
+}
+
+void viewSavedComparisons() {
+  fstream inputFile(HISTORY_FILE, ios::in);
+  string line;
+  bool foundResults = false;
+
+  if (!inputFile.is_open()) {
+    cout << "No saved comparisons found.\n";
+    return;
+  }
+
+  while (getline(inputFile, line)) {
+    cout << line << "\n";
+    foundResults = true;
+  }
+
+  if (!foundResults) {
+    cout << "No saved comparisons found.\n";
+  }
+
+  inputFile.close();
 }
